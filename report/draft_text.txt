@@ -1,0 +1,99 @@
+* Điện là một trong những khoản chi lớn nhất của một trường đại học. Mỗi toà nhà có hàng chục phòng học, phòng máy, hội trường, và mỗi phòng thường gắn một đồng hồ điện riêng. Tổ quản lý cơ sở vật chất ghi chỉ số các đồng hồ này nhiều lần trong ngày, nhưng con số trên đồng hồ là chỉ số cộng dồn. Muốn biết một phòng đã dùng bao nhiêu điện trong ngày, người ta phải lấy hai lần đọc liên tiếp trừ cho nhau, rồi cộng lại. Làm bằng tay trên bảng tính thì dễ nhầm, nhất là khi có chỉ số ghi sai hoặc một thời điểm bị nhập hai lần.
+* Với chủ đề 19, nhóm xây dựng ứng dụng di động Campus Energy bằng Flutter. Ứng dụng đọc bộ chỉ số mẫu của hai toà nhà, tự tính điện năng tiêu thụ cho từng phòng và từng tầng, đánh dấu các chỉ số bất thường để người phụ trách xem lại, cho phép đặt ngưỡng điện mỗi ngày cho từng phòng, so sánh hai kỳ có cùng độ dài và xem mức tiêu thụ trên một mô hình 3D của toà nhà. Toàn bộ dữ liệu lưu trên máy bằng SQLite, các lựa chọn trên giao diện lưu bằng SharedPreferences, nên khi mở lại ứng dụng người dùng quay về đúng màn hình đang xem.
+* Báo cáo trình bày bài toán, người dùng, yêu cầu chức năng, sơ đồ điều hướng, mô hình dữ liệu, lý do chọn Flutter và các kỹ thuật cài đặt chính. Phần kiểm thử dùng ảnh chụp trực tiếp từ ứng dụng chạy trên máy ảo Android, kèm bảng đối chiếu kết quả mong đợi và kết quả thực tế. Cuối báo cáo là bảng phân công công việc của các thành viên.
+* Do thời gian và kinh nghiệm còn hạn chế, báo cáo khó tránh khỏi thiếu sót. Nhóm mong nhận được góp ý của thầy cô để hoàn thiện sản phẩm.
+* Mỗi đồng hồ điện gắn với một phòng cụ thể, được xác định bởi toà nhà, tầng và số phòng. Nhân viên đọc chỉ số theo các mốc giờ cố định và ghi lại thời điểm đọc cùng giá trị kWh trên mặt đồng hồ. Vì đây là giá trị cộng dồn, điện năng dùng giữa hai lần đọc bằng chỉ số sau trừ chỉ số trước. Bài toán đặt ra là từ danh sách chỉ số đó, ứng dụng phải:
+* -	tính được điện năng theo phòng, theo tầng và theo ngày trong một khoảng thời gian người dùng chọn;
+* -	phát hiện chỉ số không hợp lệ: chỉ số nhỏ hơn lần đọc trước (đồng hồ cộng dồn không thể giảm) và hai bản ghi có cùng thời điểm đọc;
+* -	cảnh báo những ngày một phòng dùng vượt ngưỡng do người dùng đặt, cho phép ghi chú lý do sau khi kiểm tra;
+* -	so sánh hai kỳ có cùng số ngày, nêu rõ trường hợp kỳ gốc bằng 0 khiến không tính được phần trăm.
+* Đề bài cho phép làm việc với dữ liệu mẫu trên một thiết bị. Nhóm tự tạo bộ dữ liệu gồm 2 toà nhà (A1, A2), mỗi toà 3 tầng, mỗi tầng 2 phòng, tổng cộng 12 phòng và 12 đồng hồ. Chỉ số được đọc lúc 00:00, 08:00 và 16:00 mỗi ngày, từ 01/11/2026 đến 00:00 ngày 15/11/2026, tức 43 lần đọc cho mỗi đồng hồ.
+* Người dùng chính là nhân viên tổ quản lý cơ sở vật chất của trường. Họ cần xem nhanh phòng nào, tầng nào dùng nhiều điện, kiểm tra lại các ngày bất thường và nhập thêm chỉ số khi đi đọc đồng hồ. Người thứ hai là cán bộ phụ trách năng lượng, người cần so sánh hai tuần với nhau để xem việc tiết kiệm điện có hiệu quả hay không. Hai nhóm này dùng chung một giao diện nên ứng dụng không cần chức năng đổi vai trò.
+* Bảng 1 liệt kê các yêu cầu của đề bài và nơi chúng được đáp ứng trong ứng dụng.
+* Bảng 1. Yêu cầu chức năng và màn hình tương ứng
+* Ngoài các yêu cầu trên, nhóm đặt thêm ba yêu cầu phi chức năng: giao diện tiếng Việt, mọi ô nhập liệu đều được kiểm tra trước khi lưu, và ứng dụng chạy hoàn toàn ngoại tuyến vì dữ liệu nằm trên máy.
+* Đề bài cho chọn Flutter hoặc React Native. Nhóm chọn Flutter 3.50.1 (Dart 3.14) vì các lý do sau:
+* -	Phần lớn công việc của chủ đề này là tính toán trên dữ liệu và vẽ biểu đồ. Dart có kiểu dữ liệu chặt, dễ viết kiểm thử đơn vị cho phần tính toán, và thư viện fl_chart hỗ trợ sẵn sự kiện chạm vào từng cột.
+* -	Flutter tự vẽ toàn bộ giao diện nên ứng dụng trông giống nhau trên Android và iOS, ảnh chụp màn hình trong báo cáo phản ánh đúng cả hai nền tảng.
+* -	Phần mô hình 3D có thể vẽ bằng CustomPainter có sẵn trong Flutter, không phải nhúng thêm WebView hay engine 3D. Cách này đủ cho mô hình gồm vài chục khối hộp.
+* -	Một mã nguồn build được cả APK cho Android và ứng dụng iOS. Do máy phát triển dùng Windows, nhóm kiểm thử trên Android Emulator; bản iOS cần build trên máy Mac với cùng mã nguồn.
+* Mã nguồn chia theo lớp: phần tính toán không phụ thuộc giao diện để kiểm thử độc lập.
+* Ứng dụng có 5 tab ở thanh điều hướng dưới. Từ tab Tổng quan, người dùng đi sâu dần: toà nhà → tầng → phòng → ngày → chỉ số gốc. Hình 1 tóm tắt các đường đi giữa các màn hình.
+* Hình 1. Sơ đồ điều hướng giữa các màn hình của ứng dụng
+* Cơ sở dữ liệu campus_energy.db gồm 4 bảng (Hình 2). Bảng readings lưu chỉ số thô đúng như được nhập, kể cả chỉ số sai. Ứng dụng không sửa dữ liệu gốc mà đánh dấu khi tính toán, nhờ vậy người rà soát luôn thấy được giá trị đã ghi.
+* Hình 2. Lược đồ cơ sở dữ liệu SQLite và các khoá lưu trong SharedPreferences
+* Thời điểm đọc lưu dạng chuỗi yyyy-MM-ddTHH:mm theo giờ địa phương. Cách lưu này sắp xếp đúng thứ tự khi so sánh chuỗi và dễ đọc khi mở file cơ sở dữ liệu bằng công cụ khác.
+* Những gì chỉ phục vụ giao diện được lưu bằng SharedPreferences, ghi ngay mỗi khi người dùng thay đổi:
+* -	ui.tab, ui.building, ui.groupBy, ui.periodStart, ui.periodEnd: tab đang mở và bộ lọc của bảng điều khiển;
+* -	ui.openRoom, ui.openFloor: phòng hoặc tầng đang xem chi tiết. Khoá này bị xoá khi người dùng quay lại, nên nếu ứng dụng bị tắt khi đang ở màn hình chi tiết thì lần sau sẽ mở lại đúng màn hình đó;
+* -	cmp.*: phạm vi, độ dài và ngày bắt đầu hai kỳ ở màn hình So sánh;
+* -	m3d.*: ngày A, ngày B, chế độ màu và góc xoay của mô hình 3D.
+* Dữ liệu mẫu được sinh trong seed.dart bằng bộ sinh số ngẫu nhiên có seed cố định nên lần cài nào cũng giống nhau. Mỗi phòng có mức tiêu thụ ngày thường riêng (từ 9 đến 34 kWh), cuối tuần giảm còn 35%, chia vào ba khung giờ 00–08, 08–16, 16–24 theo tỉ lệ 12%, 58%, 30%. Để có tình huống kiểm thử, nhóm cài sẵn:
+* -	phòng máy A1-201 tiêu thụ tăng 60% vào ngày 10/11 (chạy thi thử), dùng để minh hoạ ngày vượt ngưỡng;
+* -	đồng hồ M-A1-102 lúc 08:00 ngày 06/11 bị ghi thiếu 100 kWh, tạo ra một chỉ số giảm;
+* -	đồng hồ M-A2-101 có hai bản ghi cùng lúc 16:00 ngày 09/11;
+* -	kho A2-302 chưa sử dụng trong tuần đầu (01–07/11), dùng để kiểm tra trường hợp kỳ gốc bằng 0.
+* Lần chạy đầu tiên, hàm onCreate của SQLite tạo bảng và nạp 12 đồng hồ cùng 517 chỉ số trong một batch.
+* Đây là quy tắc chính của ứng dụng, viết trong hàm analyzeMeter. Với mỗi đồng hồ:
+* -	Sắp xếp các chỉ số theo thời điểm đọc. Hai chỉ số cùng thời điểm thì bản ghi nhập trước (id nhỏ hơn) đứng trước.
+* -	Duyệt lần lượt và luôn so chỉ số hiện tại với chỉ số hợp lệ gần nhất trước nó (gọi là chỉ số tham chiếu).
+* +	Nếu cùng thời điểm với chỉ số tham chiếu: gắn cờ “Trùng thời điểm”, bỏ qua.
+* +	Nếu nhỏ hơn chỉ số tham chiếu: gắn cờ “Chỉ số giảm”, bỏ qua.
+* +	Ngược lại: tạo một khoảng tiêu thụ bằng chỉ số hiện tại trừ chỉ số tham chiếu, rồi lấy chỉ số hiện tại làm tham chiếu mới.
+* -	Mỗi khoảng được tính cho ngày của thời điểm bắt đầu khoảng. Vì dữ liệu đọc lúc 00:00, 08:00, 16:00 nên điện năng một ngày bằng chỉ số 00:00 hôm sau trừ chỉ số 00:00 hôm đó.
+* Tiêu thụ(phòng, ngày) = Σ (chỉ số sau − chỉ số trước) của các khoảng bắt đầu trong ngày
+* Vì chỉ số bị gắn cờ không bao giờ trở thành tham chiếu, khoảng kế tiếp nối thẳng từ chỉ số hợp lệ trước đó. Điện năng thật vẫn được tính đủ, chỉ là gộp hai khoảng làm một. Đoạn mã chính:
+* Tiêu thụ của tầng, toà nhà hay toàn khuôn viên là tổng các khoảng của mọi đồng hồ thuộc phạm vi đó. AppState tính lại phân tích mỗi khi dữ liệu thay đổi; với khoảng 500 chỉ số việc này mất không đáng kể.
+* 2. Ví dụ minh hoạ: phòng A1-201 ngày 10/11/2026
+* Phòng A1-201 có một đồng hồ là M-A1-201. Bảng 6 lấy các chỉ số của đồng hồ này từ màn hình Chỉ số đồng hồ và tính lại bằng tay. Ngày 10/11 có ba khoảng bắt đầu trong ngày:
+* Bảng 6. Tính tay điện năng của phòng A1-201 ngày 10/11/2026
+* Kiểm tra nhanh: 6038,7 − 5985,9 = 52,8 kWh, đúng bằng tổng ba khoảng và khớp với con số ứng dụng hiển thị (mục VI). Làm tương tự cho cả tuần 08/11–14/11, các ngày lần lượt là 12,8; 34,8; 52,8; 34,9; 33,7; 31,6 và 11,9 kWh, tổng 212,5 kWh.
+* Khi đặt ngưỡng 40 kWh/ngày cho phòng này, ứng dụng dùng phép so sánh lớn hơn hẳn: chỉ ngày 10/11 (52,8 > 40) bị đánh dấu vượt ngưỡng, vượt 12,8 kWh. Ngày có tiêu thụ đúng bằng ngưỡng không bị tính là vượt.
+* Hàm comparePeriods nhận hai DayRange và từ chối nếu số ngày khác nhau. Màn hình So sánh không cho nhập ngày kết thúc mà chỉ cho chọn độ dài chung và ngày bắt đầu của từng kỳ, nên hai kỳ luôn bằng nhau.
+* Thay đổi tuyệt đối = B − A;     Thay đổi % = (B − A) / A × 100
+* Khi A = 0, phép chia không xác định. Hàm trả về null cho phần trăm và giao diện hiện khung màu vàng ghi “Kỳ gốc bằng 0 kWh: không tính được phần trăm thay đổi”, vẫn hiển thị thay đổi tuyệt đối. Ứng dụng không hiển thị “∞” hay “100%” vì cả hai đều gây hiểu sai.
+* Mọi form đều dùng Form và TextFormField với hàm validator. Các quy tắc:
+* -	Chỉ số: bắt buộc, phải là số (chấp nhận dấu phẩy thập phân), không âm, không quá 10 000 000.
+* -	Thời điểm đọc: phải chọn đủ ngày và giờ, không được ở tương lai.
+* -	Mã đồng hồ: 3–20 ký tự chữ, số, “-” hoặc “_”, không trùng mã đã có. Tầng là số nguyên 1–50.
+* -	Ghi chú: không để trống, tối đa 300 ký tự.
+* Ngoài kiểm tra định dạng, trước khi lưu một chỉ số mới ứng dụng chạy thử analyzeMeter trên danh sách có thêm chỉ số đó. Nếu chỉ số sẽ bị gắn cờ, một hộp thoại giải thích lý do và cho người dùng chọn “Sửa lại” hoặc “Vẫn lưu để rà soát”. Lớp cơ sở dữ liệu cũng có ràng buộc CHECK (kwh >= 0) để chặn dữ liệu âm nếu có lỗi ở giao diện.
+* Khi khởi động, main() mở cơ sở dữ liệu, đọc SharedPreferences, gọi AppState.load() rồi mới vẽ giao diện. Hàm load() đọc lại tab, bộ lọc, kỳ xem; ngày đọc được bị giới hạn trong khoảng có dữ liệu để tránh trường hợp giá trị lưu cũ không còn hợp lệ. Sau khung hình đầu tiên, nếu ui.openRoom hoặc ui.openFloor còn giá trị, ứng dụng tự mở lại màn hình chi tiết tương ứng.
+* Mỗi phòng là một khối hộp; khối được xếp theo toà nhà (trục x), tầng (trục y), các phòng cùng tầng nằm cạnh nhau. Mỗi đỉnh được xoay quanh trục đứng một góc θ (người dùng kéo ngang để đổi), nghiêng một góc cố định 0,55 rad rồi chiếu vuông góc xuống màn hình. Các mặt được sắp xếp theo độ sâu và vẽ từ xa đến gần (thuật toán người hoạ sĩ). Màu khối đi từ xanh (ít) qua vàng đến đỏ (nhiều) theo tỉ lệ với phòng dùng nhiều nhất; ở chế độ B − A, màu đỏ là tăng và xanh dương là giảm. Chạm vào một khối sẽ dò ngược danh sách mặt đã vẽ để tìm phòng, rồi hiện bảng số liệu của phòng đó.
+* Kết quả flutter test trên máy phát triển: 15/15 test đạt. Các test bao gồm sắp xếp và trừ chỉ số, gắn cờ chỉ số giảm và trùng thời điểm, ngưỡng dùng phép so sánh lớn hơn hẳn, so sánh kỳ có kỳ gốc bằng 0, hai kỳ khác độ dài bị từ chối, kiểm tra bộ dữ liệu mẫu, và dữ liệu vẫn còn sau khi đóng rồi mở lại cơ sở dữ liệu.
+* Các ảnh dưới đây chụp theo đúng thứ tự thao tác, bắt đầu từ một bản cài mới (dữ liệu mẫu vừa được nạp). Ảnh bên trái và bên phải trong cùng một hình là hai bước liên tiếp.
+* Hình 3. Trái: mở ứng dụng lần đầu, bảng điều khiển hiện kỳ 08/11–14/11/2026 theo phòng, tổng 1266,5 kWh; cột A2-101 màu cam vì trong kỳ có một chỉ số cần rà soát. Phải: chọn “Nhà A1” và “Theo tầng”, biểu đồ còn 3 cột tầng, tổng 687,5 kWh.
+* Ở Hình 3, người dùng chỉ cần hai lần chạm để chuyển từ toàn khuôn viên sang từng tầng của nhà A1. Chạm tiếp vào cột tầng 2 sẽ mở màn hình chi tiết tầng, từ đó chạm vào phòng A1-201 (Hình 4).
+* Hình 4. Trái: chạm cột “A1 T2”, màn hình chi tiết tầng 2 cho tổng 281,2 kWh, đúng bằng 212,5 kWh của A1-201 cộng 68,7 kWh của A1-202. Phải: chạm “Phòng A1-201”, màn hình chi tiết phòng hiện tổng 212,5 kWh và báo chưa đặt ngưỡng.
+* Hình 5. Trái: bấm “Đặt ngưỡng”, nhập “abc” rồi bấm Lưu, ô nhập báo đỏ “Ngưỡng phải là một số” và hộp thoại không đóng. Phải: nhập 40 và lưu, đường ngưỡng nét đứt xuất hiện, cột 10/11 tô đỏ, dòng 10/11 ghi “Vượt ngưỡng 12.8 kWh”.
+* Hình 6. Trái: chạm cột 10/11, màn hình chi tiết ngày liệt kê ba khoảng đọc (6,0 + 31,1 + 15,7) và tổng 52,8 kWh, kèm dải cảnh báo vượt ngưỡng. Phải: mở đồng hồ M-A1-201 ở cuối màn hình chi tiết phòng, danh sách chỉ số gốc dùng để đối chiếu.
+* Hình 7. Trái: bấm “Thêm ghi chú” và gõ lý do. Giữa: sau khi lưu, ghi chú rà soát hiện trên màn hình chi tiết ngày. Phải: quay lại chi tiết phòng, dòng 10/11 hiện nội dung ghi chú.
+* 3. Đối chiếu tổng của một phòng với chỉ số đồng hồ
+* Ảnh phải của Hình 6 cho các chỉ số của M-A1-201: 10/11 00:00 là 5985,9 kWh, 10/11 08:00 là 5991,9 kWh, 10/11 16:00 là 6023,0 kWh và 11/11 00:00 là 6038,7 kWh. Dòng phụ dưới mỗi chỉ số là mức tăng so với chỉ số trước mà ứng dụng tính được: +6,0; +31,1; +15,7. Cộng lại được 52,8 kWh, trùng với tổng trên màn hình chi tiết ngày (ảnh trái) và với phép tính tay ở Bảng 6.
+* Làm tương tự cho cả kỳ 08/11–14/11: tổng của phòng bằng chỉ số 00:00 ngày 15/11 trừ chỉ số 00:00 ngày 08/11, tức 6150,8 − 5938,3 = 212,5 kWh. Con số này khớp với ô “Tổng trong kỳ” ở Hình 4 và với dòng A1-201 trên bảng điều khiển.
+* Sau khi đặt ngưỡng 40 kWh/ngày cho A1-201 (Hình 5), chỉ ngày 10/11 có tổng 52,8 kWh lớn hơn ngưỡng. Ứng dụng đánh dấu ngày này ở bốn chỗ: cột đỏ trên biểu đồ của phòng, dòng tô đỏ trong danh sách ngày, ô “Ngày vượt ngưỡng” trên bảng điều khiển, và thẻ “Vượt ngưỡng” của màn hình Rà soát. Người phụ trách mở ngày đó, xem bảng chỉ số gốc rồi ghi lý do (Hình 7). Khi đã có ghi chú, mục tương ứng ở màn hình Rà soát chuyển sang dấu tích xanh.
+* Bộ dữ liệu mẫu có sẵn hai chỉ số lỗi. Màn hình Rà soát liệt kê cả hai cùng với chỉ số hợp lệ đứng trước để người dùng thấy ngay vì sao chúng bị loại.
+* Hình 8. Trái: mở tab “Rà soát”, hai chỉ số bất thường được liệt kê: chỉ số giảm của M-A1-102 và bản ghi trùng thời điểm của M-A2-101. Phải: giữ lâu vào mục đầu để mở danh sách chỉ số của M-A1-102, chỉ số 06/11 08:00 tô cam với dòng “không tính vào tiêu thụ”.
+* Xét chỉ số của M-A1-102 lúc 08:00 ngày 06/11. Chỉ số hợp lệ trước đó là 4295,9 kWh (00:00 cùng ngày), còn giá trị ghi được là 4197,8 kWh, nhỏ hơn 98,1 kWh. Đồng hồ cộng dồn không thể chạy lùi nên ứng dụng gắn cờ “Chỉ số giảm” và không dùng giá trị này. Chỉ số tiếp theo lúc 16:00 là 4307,2 kWh được so với 4295,9 kWh, cho mức tăng 11,3 kWh (ảnh phải Hình 8). Như vậy điện năng ngày 06/11 của phòng A1-102 vẫn đúng: 4311,8 − 4295,9 = 15,9 kWh. Nếu trừ thẳng hai chỉ số liên tiếp mà không kiểm tra, ứng dụng sẽ ra một khoảng âm −98,1 kWh rồi một khoảng +109,4 kWh, làm sai số liệu theo khung giờ.
+* Với bản ghi trùng của M-A2-101 lúc 16:00 ngày 09/11 (2977,1 và 2982,1 kWh), ứng dụng giữ bản ghi nhập trước và gắn cờ bản ghi sau. Nhân viên có thể xoá bản ghi sai bằng cách giữ lâu vào nó trong danh sách chỉ số.
+* Ứng dụng cũng chặn lỗi ngay khi nhập. Hình 9 và Hình 10 là quá trình nhập chỉ số mới cho M-A1-102 lúc 08:00 ngày 15/11.
+* Hình 9. Trái: bấm “Lưu chỉ số” khi chưa nhập gì, form báo “Hãy chọn ngày và giờ đọc chỉ số” và “Hãy nhập chỉ số”. Phải: chọn 15/11/2026 08:00, nhập 4300 rồi lưu, hộp thoại “Chỉ số giảm” báo 4300 nhỏ hơn 4409,5 kWh lúc 15/11/2026 00:00.
+* Hình 10. Trái: chọn “Sửa lại”, đổi thành 4412.6 và lưu, ứng dụng báo “Đã lưu chỉ số”, danh sách còn hiện ghi chú đã thêm cho chỉ số lỗi ngày 06/11. Phải: đầu danh sách là chỉ số mới 4412,6 kWh, tăng 3,1 kWh so với chỉ số trước, tổng số chỉ số tăng từ 43 lên 44.
+* Hình 11. Trái: mở tab “So sánh” với phạm vi toàn khuôn viên, kỳ A 01–07/11 là 1193,4 kWh, kỳ B 08–14/11 là 1266,5 kWh, thay đổi +73,1 kWh (+6,1 %). Phải: đổi phạm vi sang Phòng A2-302, kỳ gốc bằng 0 kWh nên ứng dụng hiện khung vàng báo không tính được phần trăm, chỉ giữ thay đổi tuyệt đối +51,5 kWh.
+* Kiểm tra lại phần trăm ở ảnh trái: 73,1 / 1193,4 × 100 = 6,13 %, làm tròn 6,1 %. Ở ảnh phải, kho A2-302 không dùng điện trong tuần đầu nên mọi chỉ số từ 01/11 đến 08/11 bằng nhau, tổng kỳ A bằng 0.
+* Hình 12. Trái: mở tab “Mô hình 3D”, mỗi khối là một phòng, màu theo điện năng ngày A (03/11/2026), phòng A1-201 đỏ nhất. Phải: kéo ngang để xoay và chọn “B − A”, phòng tăng so với ngày A tô đỏ, phòng giảm tô xanh dương.
+* Hình 13. Trái: chạm khối A1-201, bảng số liệu hiện ngày A 33,6 kWh, ngày B (10/11) 52,8 kWh, chênh lệch +19,2 kWh (+57,1 %). Phải: tab “Rà soát” → “Vượt ngưỡng” có một mục A1-201 ngày 10/11 kèm ghi chú và dấu tích xanh.
+* 7. Khôi phục dữ liệu sau khi khởi động lại
+* Để kiểm tra phần lưu trữ, nhóm đổi một số lựa chọn trên giao diện, mở một màn hình chi tiết, rồi dừng hẳn ứng dụng bằng lệnh adb shell am force-stop vn.edu.ptit.campus_energy (tương đương vuốt tắt ứng dụng). Sau đó mở lại từ biểu tượng ứng dụng.
+* Hình 14. Trái: bấm “Đổi kỳ”, chọn từ 09/11 đến 12/11/2026. Phải: bảng điều khiển trước khi tắt ứng dụng: kỳ 4 ngày, lọc Nhà A1, nhóm theo tầng, tổng 490,4 kWh.
+* Hình 15. Trái: chạm tầng 2 rồi dừng ứng dụng khi đang ở màn hình này. Phải: mở lại ứng dụng, màn hình chi tiết tầng 2 được mở lại tự động với cùng kỳ 09/11–12/11, tổng 203,7 kWh, phòng A1-201 vẫn ghi “Ngưỡng 40.0 kWh/ngày”.
+* Hình 16. Sau khi mở lại. Trái: bấm quay lại, bảng điều khiển giữ kỳ, bộ lọc Nhà A1 và kiểu nhóm theo tầng. Giữa: tab Rà soát vẫn có ghi chú của chỉ số lỗi. Phải: tab Đồng hồ đếm 518 chỉ số, chỉ số mới nhất của M-A1-102 là 4412,6 kWh lúc 15/11/2026 08:00.
+* Bảng 8 tổng hợp các trường hợp đã chạy trên emulator. Cột cuối chỉ tới hình chứa bằng chứng.
+* Bảng 8. Bảng kiểm thử trên Android Emulator
+* Ứng dụng đã làm được các yêu cầu của chủ đề 19: danh mục đồng hồ, tính tiêu thụ từ chỉ số cộng dồn, gắn cờ chỉ số bất thường, bảng điều khiển theo phòng và tầng có thể đi sâu tới chỉ số gốc, so sánh hai kỳ cùng độ dài, ngưỡng cảnh báo kèm ghi chú, lưu và khôi phục trạng thái, cùng phần mở rộng mô hình 3D. Phần tính toán được tách riêng và có kiểm thử tự động.
+* -	Một khoảng đọc kéo dài qua nhiều ngày (khi thiếu chỉ số) được tính hết cho ngày bắt đầu, chưa chia đều theo thời gian.
+* -	Chưa có chức năng nhập chỉ số hàng loạt từ file CSV, dữ liệu mẫu được sinh sẵn trong mã.
+* -	Mô hình 3D dùng phép chiếu vuông góc đơn giản, chưa có phối cảnh và chưa phóng to thu nhỏ được.
+* -	Mới kiểm thử trên Android Emulator; bản iOS cần build và chạy thử trên máy Mac.
+* Hướng phát triển tiếp theo là cho nhập file CSV từ hệ thống đọc đồng hồ, chia khoảng dài theo tỉ lệ thời gian và đồng bộ dữ liệu giữa nhiều thiết bị của tổ cơ sở vật chất.
+* Tỉ lệ đóng góp dưới đây do cả nhóm thống nhất.
